@@ -1,0 +1,160 @@
+import Link from 'next/link'
+import { requireUser } from '@/lib/auth'
+import { startQuiz } from './actions'
+import { logout } from '@/app/(auth)/actions'
+
+const difficultyLabels: Record<string, string> = {
+  foundation: 'Foundation',
+  developing: 'Developing',
+  intermediate: 'Intermediate',
+  advanced: 'Advanced',
+}
+
+const categories = [
+  { slug: 'counting', name: 'Counting', description: 'Count playful objects and practise number recognition.', symbol: '123' },
+  { slug: 'addition', name: 'Addition', description: 'Put numbers together and discover how many there are altogether.', symbol: '+' },
+  { slug: 'subtraction', name: 'Subtraction', description: 'Take some away and find out how many are left.', symbol: '−' },
+] as const
+
+export default async function Maths({ searchParams }: { searchParams: Promise<{ child?: string; category?: string }> }) {
+  const { child, category: categoryParam } = await searchParams
+  const category = categories.find((item) => item.slug === categoryParam)
+  const { supabase, userId } = await requireUser()
+  const { data: children } = await supabase
+    .from('child_profiles').select('id, display_name, grade').eq('parent_id', userId)
+  const selectedChild = children?.find((profile) => profile.id === child)
+  const { data: activities } = child && selectedChild && category
+    ? await supabase.from('activities').select('id, title, difficulty, topic_id').eq('is_published', true)
+    : { data: null }
+  const { data: topics } = activities?.length
+    ? await supabase.from('topics').select('id, slug').in('id', [...new Set(activities.map((activity) => activity.topic_id))])
+    : { data: null }
+  const topicSlugs = new Map(topics?.map((topic) => [topic.id, topic.slug]))
+  const isJuniorGarden = (activity: NonNullable<typeof activities>[number]) => (
+    selectedChild?.grade === 'Junior Infants'
+    && topicSlugs.get(activity.topic_id) === 'junior-infants-number-garden'
+  )
+  const visibleActivities = activities?.filter((activity) => (
+    topicSlugs.get(activity.topic_id) === category?.slug || isJuniorGarden(activity)
+  ))
+  return (
+    <main className="min-h-screen bg-[#f4f7f1] text-[#21372e]">
+      <header className="border-b border-[#dce4da] bg-[#fffefa]">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-8 gap-y-4 px-5 py-4 sm:px-8">
+          <Link href="/" className="flex items-center gap-3" aria-label="KidsAura home">
+            <span className="grid size-10 place-items-center rounded-full bg-[#f7c95c] font-serif text-xl font-bold text-[#233c32]">K</span>
+            <span className="font-serif text-xl font-bold">KidsAura</span>
+          </Link>
+          <nav aria-label="Parent navigation" className="order-3 flex w-full items-center gap-6 overflow-x-auto text-sm sm:order-none sm:w-auto">
+            <Link href="/parent/dashboard" className="py-2 text-[#607168] transition hover:text-[#21372e]">Overview</Link>
+            <Link href="/parent/children" className="py-2 text-[#607168] transition hover:text-[#21372e]">Children</Link>
+            <Link href="/learn" className="border-b-2 border-[#bd6849] py-2 font-bold text-[#21372e]">Learn</Link>
+            <Link href="/play" className="py-2 text-[#607168] transition hover:text-[#21372e]">Play</Link>
+            <Link href="/parent/settings" className="py-2 text-[#607168] transition hover:text-[#21372e]">Settings</Link>
+          </nav>
+          <form action={logout}>
+            <button className="rounded-md border border-[#cbd6cc] px-4 py-2 text-sm font-semibold text-[#40564a] transition hover:border-[#809688] hover:bg-[#f4f7f1] focus:outline-none focus:ring-4 focus:ring-[#527c63]/20">
+              Log out
+            </button>
+          </form>
+        </div>
+      </header>
+
+      <div className="mx-auto max-w-6xl px-5 pb-16 pt-9 sm:px-8 sm:pt-12">
+        <div className="mt-8 max-w-2xl">
+          <p className="text-xs font-bold uppercase tracking-[0.15em] text-[#bd6849]">Maths activities</p>
+          <h1 className="mt-2 font-serif text-4xl font-bold text-[#21372e] sm:text-5xl">{category ? category.name : 'Maths World'}</h1>
+          <p className="mt-3 leading-7 text-[#607168]">{selectedChild && category ? `Choose a ${category.name.toLowerCase()} activity for ${selectedChild.display_name}.` : category ? `Choose a player for ${category.name.toLowerCase()}.` : 'Choose counting, addition, or subtraction to get started.'}</p>
+        </div>
+
+        {!category ? (
+          <section aria-label="Maths categories" className="mt-9 max-w-4xl">
+            <ul className="divide-y divide-[#dce4da] border-y border-[#cfd9cf]">
+              {categories.map((item) => (
+                <li key={item.slug}>
+                  <Link href={`/learn/maths?category=${item.slug}${child ? `&child=${child}` : ''}`} className="group flex min-h-28 items-center justify-between gap-5 py-5 transition hover:bg-white/70 focus:outline-none focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-[#527c63]/20">
+                    <span className="flex min-w-0 items-center gap-4">
+                      <span aria-hidden="true" className="grid size-14 shrink-0 place-items-center rounded-xl bg-[#e6eee5] font-serif text-3xl font-bold text-[#426b56] transition group-hover:bg-[#d9e8d8]">{item.symbol}</span>
+                      <span>
+                        <span className="block font-serif text-2xl font-bold text-[#263d32]">{item.name}</span>
+                        <span className="mt-1 block max-w-lg text-sm leading-6 text-[#607168]">{item.description}</span>
+                      </span>
+                    </span>
+                    <span aria-hidden="true" className="shrink-0 text-xl font-bold text-[#426b56]">→</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : !selectedChild ? (
+          children?.length ? (
+            <section aria-label="Choose a child for maths" className="mt-9 max-w-3xl">
+              <Link href="/learn/maths" className="mb-4 inline-flex items-center gap-2 text-sm font-semibold text-[#526b5c] transition hover:text-[#21372e]">
+                <span aria-hidden="true">←</span> All Maths categories
+              </Link>
+              <ul className="divide-y divide-[#dce4da] border-y border-[#cfd9cf]">
+                {children.map((profile) => (
+                  <li key={profile.id}>
+                    <Link href={`/learn/maths?category=${category.slug}&child=${profile.id}`} className="group flex min-h-20 items-center justify-between gap-5 py-4 transition hover:bg-white/70 focus:outline-none focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-[#527c63]/20">
+                      <span className="flex min-w-0 items-center gap-4">
+                        <span aria-hidden="true" className="grid size-12 shrink-0 place-items-center rounded-full bg-[#e6eee5] font-serif text-lg font-bold text-[#426b56]">{profile.display_name.slice(0, 1).toUpperCase()}</span>
+                        <span className="truncate text-lg font-semibold text-[#263d32]">{profile.display_name}</span>
+                      </span>
+                      <span className="flex shrink-0 items-center gap-3 text-sm font-bold text-[#426b56]">Choose <span aria-hidden="true" className="text-lg">→</span></span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : (
+            <section className="mt-9 max-w-2xl border-y border-[#cfd9cf] py-10">
+              <h2 className="font-serif text-2xl font-bold">Add a player to get started</h2>
+              <p className="mt-2 leading-7 text-[#607168]">Create a child profile first, then return to choose their activities.</p>
+              <Link href="/parent/children" className="mt-5 inline-flex rounded-md bg-[#23483c] px-5 py-3 text-sm font-bold text-white transition hover:bg-[#315e4f]">Add a child profile</Link>
+            </section>
+          )
+        ) : visibleActivities?.length ? (
+          <section aria-label="Available maths activities" className="mt-9 max-w-4xl">
+            <p className="mb-4 text-sm font-semibold text-[#607168]">{category.name} · {selectedChild.display_name}</p>
+            <ul className="divide-y divide-[#dce4da] border-y border-[#cfd9cf]">
+              {visibleActivities.map((activity) => (
+                <li key={activity.id}>
+                  <form action={startQuiz.bind(null, selectedChild.id, activity.id, category.slug)}>
+                    <button type="submit" className="group grid min-h-24 w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-4 py-4 text-left transition hover:bg-white/70 focus:outline-none focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-[#527c63]/20 sm:gap-6">
+                      <span aria-hidden="true" className={`grid size-12 place-items-center rounded-xl bg-[#e6eee5] font-serif ${category.slug === 'counting' ? 'text-sm' : 'text-xl'} font-bold text-[#426b56] transition group-hover:bg-[#d9e8d8]`}>{category.symbol}</span>
+                      <span className="min-w-0">
+                        <span className="block truncate text-lg font-semibold text-[#263d32]">{isJuniorGarden(activity) ? 'Number Garden' : activity.title}</span>
+                        <span className="mt-1 inline-flex rounded-full bg-[#edf1e9] px-2.5 py-1 text-xs font-semibold text-[#566d5d]">
+                          {selectedChild.grade === 'Junior Infants' ? 'Junior Infants · 10 questions' : difficultyLabels[activity.difficulty] ?? activity.difficulty}
+                        </span>
+                        {isJuniorGarden(activity) && (
+                          <span className="mt-2 block text-sm text-[#607168]">{category.description} Friendly garden surprises make practice fun.</span>
+                        )}
+                      </span>
+                      <span className="flex shrink-0 items-center gap-2 text-sm font-bold text-[#426b56]">
+                        Start {category.name} <span aria-hidden="true" className="text-lg">→</span>
+                      </span>
+                    </button>
+                  </form>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : (
+          <section aria-label="No activities available" className="mt-9 max-w-2xl border-y border-[#cfd9cf] py-10">
+            <h2 className="font-serif text-2xl font-bold">No activities available yet</h2>
+            <p className="mt-2 leading-7 text-[#607168]">There are no {category?.name.toLowerCase()} activities for this player yet. Try another category or come back later.</p>
+            <div className="mt-5 flex flex-wrap gap-3">
+              <Link href={`/learn/maths?category=${category?.slug}`} className="inline-flex rounded-md border border-[#b8c5bb] bg-[#fffefa] px-5 py-3 text-sm font-bold text-[#30483b] transition hover:bg-white focus:outline-none focus:ring-4 focus:ring-[#527c63]/20">
+                Choose another player
+              </Link>
+              <Link href="/learn/maths" className="inline-flex rounded-md bg-[#23483c] px-5 py-3 text-sm font-bold text-white transition hover:bg-[#315e4f]">
+                All Maths categories
+              </Link>
+            </div>
+          </section>
+        )}
+      </div>
+    </main>
+  )
+}
