@@ -1,5 +1,63 @@
 @import "tailwindcss";
 
+@keyframes coin-road-scroll {
+	from {
+		background-position-y: 0;
+	}
+	to {
+		background-position-y: 72px;
+	}
+}
+
+@keyframes car-drive-bob {
+	0%, 100% {
+		transform: translateY(0) rotate(0deg);
+	}
+	50% {
+		transform: translateY(-3px) rotate(-1deg);
+	}
+}
+
+@keyframes car-bump {
+	0%, 100% {
+		transform: translateX(0) rotate(0deg);
+	}
+	25% {
+		transform: translateX(-5px) rotate(-4deg);
+	}
+	75% {
+		transform: translateX(5px) rotate(4deg);
+	}
+}
+
+.car-drive-bob {
+	animation: car-drive-bob 0.55s ease-in-out infinite;
+}
+
+.car-bump {
+	animation: car-bump 0.28s ease-in-out;
+}
+
+.coin-road-divider {
+	background-image: repeating-linear-gradient(
+		to bottom,
+		rgba(255, 255, 255, 0.82) 0 34px,
+		transparent 34px 72px
+	);
+	animation: coin-road-scroll 0.7s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.car-drive-bob,
+	.car-bump {
+		animation: none;
+	}
+
+	.coin-road-divider {
+		animation-duration: 2.8s;
+	}
+}
+
 @keyframes kids-confetti-fall {
 	0% {
 		transform: translate3d(0, -8vh, 0) rotate(0deg);
