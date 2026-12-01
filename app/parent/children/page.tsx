@@ -1,16 +1,13 @@
 import Link from 'next/link'
-import { connection } from 'next/server'
-import { requireUser } from '@/lib/auth'
+import { getDemoState } from '@/lib/demo'
 import { addChild, deleteChild } from './actions'
-import { logout } from '@/app/(auth)/actions'
 import { grades } from '@/lib/validation'
 
+export const instant = false
+
 export default async function Children({ searchParams }: { searchParams: Promise<{ limit?: string }> }) {
-  await connection()
-  const { supabase, userId } = await requireUser()
+  const { children } = await getDemoState()
   const { limit } = await searchParams
-  const { data: children } = await supabase
-    .from('child_profiles').select('id, display_name, grade').eq('parent_id', userId).order('created_at')
   return (
     <main className="min-h-screen bg-[#f4f7f1] text-[#21372e]">
       <header className="border-b border-[#dce4da] bg-[#fffefa]">
@@ -26,11 +23,9 @@ export default async function Children({ searchParams }: { searchParams: Promise
             <Link href="/play" className="py-2 text-[#607168] transition hover:text-[#21372e]">Play</Link>
             <Link href="/parent/settings" className="py-2 text-[#607168] transition hover:text-[#21372e]">Settings</Link>
           </nav>
-          <form action={logout}>
-            <button className="rounded-md border border-[#cbd6cc] px-4 py-2 text-sm font-semibold text-[#40564a] transition hover:border-[#809688] hover:bg-[#f4f7f1] focus:outline-none focus:ring-4 focus:ring-[#527c63]/20">
-              Log out
-            </button>
-          </form>
+          <Link href="/" className="rounded-md border border-[#cbd6cc] px-4 py-2 text-sm font-semibold text-[#40564a] transition hover:border-[#809688] hover:bg-[#f4f7f1] focus:outline-none focus:ring-4 focus:ring-[#527c63]/20">
+            Demo home
+          </Link>
         </div>
       </header>
 
@@ -92,20 +87,11 @@ export default async function Children({ searchParams }: { searchParams: Promise
           </section>
 
           <section aria-labelledby="add-child-heading" className="h-fit border-t border-[#cfd9cf] pt-6 lg:border-l lg:border-t-0 lg:pl-10 lg:pt-0">
-            {children?.length ? (
+            {children.length < 5 ? (
               <>
-                <p className="text-xs font-bold uppercase tracking-[0.15em] text-[#bd6849]">Free trial limit reached</p>
-                <h2 id="add-child-heading" className="mt-2 font-serif text-2xl font-bold">Need another profile?</h2>
-                <p className="mt-2 text-sm leading-6 text-[#607168]">Your free trial includes one child. Premium will let you add profiles for your whole family.</p>
-                <Link href="/premium" className="mt-6 inline-flex min-h-12 items-center justify-center rounded-md bg-[#23483c] px-5 py-3 text-sm font-bold text-white transition hover:bg-[#315e4f] focus:outline-none focus:ring-4 focus:ring-[#527c63]/25">
-                  Explore Premium
-                </Link>
-              </>
-            ) : (
-              <>
-                <p className="text-xs font-bold uppercase tracking-[0.15em] text-[#bd6849]">Family profiles</p>
-                <h2 id="add-child-heading" className="mt-2 font-serif text-2xl font-bold">Add a child</h2>
-                <p className="mt-2 text-sm leading-6 text-[#607168]">The free trial includes one child profile. Use a first name or nickname only.</p>
+                <p className="text-xs font-bold uppercase tracking-[0.15em] text-[#bd6849]">Demo profiles</p>
+                <h2 id="add-child-heading" className="mt-2 font-serif text-2xl font-bold">Add a learner</h2>
+                <p className="mt-2 text-sm leading-6 text-[#607168]">Add up to five sample profiles for testing.</p>
                 <form action={addChild} className="mt-6 grid gap-5">
                   <label className="grid gap-2 text-sm font-semibold text-[#30463c]">
                     Display name
@@ -129,6 +115,8 @@ export default async function Children({ searchParams }: { searchParams: Promise
                   </button>
                 </form>
               </>
+            ) : (
+              <p className="text-sm leading-6 text-[#607168]">The demo supports up to five learner profiles.</p>
             )}
           </section>
         </div>

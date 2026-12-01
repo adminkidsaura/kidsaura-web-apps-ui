@@ -1,43 +1,17 @@
 import Link from 'next/link'
-import { requireUser } from '@/lib/auth'
-import { logout } from '@/app/(auth)/actions'
+import { createDefaultGarage, getDemoState } from '@/lib/demo'
 import CarCoinGame from '@/components/game/CarCoinGame'
+
+export const instant = false
 
 export default async function PlayPage({ searchParams }: { searchParams: Promise<{ child?: string }> }) {
   const { child: childParam } = await searchParams
-  const { supabase, userId } = await requireUser()
-  const { data: children } = await supabase
-    .from('child_profiles')
-    .select('id, display_name')
-    .eq('parent_id', userId)
-    .order('created_at')
-  const selectedChild = children?.find((profile) => profile.id === childParam)
-  const { data: gameData } = selectedChild
-    ? await supabase.rpc('get_car_game_data', { p_child: selectedChild.id })
-    : { data: null }
-  const rawGame = gameData as Partial<{
-    balance: number
-    selected_car: string
-    unlocked_cars: string[]
-    selected_customizations: Record<string, string>
-    unlocked_options: { category: string; option_id: string }[]
-  }> | null
-  const savedGame = rawGame ? {
-    balance: typeof rawGame.balance === 'number' ? rawGame.balance : 0,
-    selected_car: rawGame.selected_car ?? 'starter',
-    unlocked_cars: Array.isArray(rawGame.unlocked_cars) ? rawGame.unlocked_cars : ['starter'],
-    selected_customizations: rawGame.selected_customizations ?? { wheels: 'classic', windows: 'sky', sticker: 'none', accessory: 'none' },
-    unlocked_options: Array.isArray(rawGame.unlocked_options)
-      ? rawGame.unlocked_options.filter((option): option is { category: string; option_id: string } => (
-        !!option && typeof option.category === 'string' && typeof option.option_id === 'string'
-      ))
-      : [
-        { category: 'wheels', option_id: 'classic' },
-        { category: 'windows', option_id: 'sky' },
-        { category: 'sticker', option_id: 'none' },
-        { category: 'accessory', option_id: 'none' },
-      ],
-  } : null
+  const state = await getDemoState()
+  const { children } = state
+  const selectedChild = children.find((profile) => profile.id === childParam) ?? (childParam ? undefined : children[0])
+  const savedGame = selectedChild
+    ? state.garages[selectedChild.id] ?? createDefaultGarage()
+    : null
 
   return (
     <main className="min-h-screen bg-[#f4f7f1] text-[#21372e]">
@@ -54,11 +28,9 @@ export default async function PlayPage({ searchParams }: { searchParams: Promise
             <span aria-current="page" className="border-b-2 border-[#bd6849] py-2 font-bold text-[#21372e]">Play</span>
             <Link href="/parent/settings" className="py-2 text-[#607168] transition hover:text-[#21372e]">Settings</Link>
           </nav>
-          <form action={logout}>
-            <button className="rounded-md border border-[#cbd6cc] px-4 py-2 text-sm font-semibold text-[#40564a] transition hover:border-[#809688] hover:bg-[#f4f7f1] focus:outline-none focus:ring-4 focus:ring-[#527c63]/20">
-              Log out
-            </button>
-          </form>
+          <Link href="/" className="rounded-md border border-[#cbd6cc] px-4 py-2 text-sm font-semibold text-[#40564a] transition hover:border-[#809688] hover:bg-[#f4f7f1] focus:outline-none focus:ring-4 focus:ring-[#527c63]/20">
+            Demo home
+          </Link>
         </div>
       </header>
 

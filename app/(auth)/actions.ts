@@ -1,58 +1,22 @@
 'use server'
 import { redirect } from 'next/navigation'
-import { createClient } from '@/lib/supabase/server'
-import { signupSchema } from '@/lib/validation'
 
-const site = process.env.NEXT_PUBLIC_SITE_URL!
-const fail = (page: string, msg: string): never =>
-  redirect(`/${page}?message=${encodeURIComponent(msg)}`)
-
-export async function signup(form: FormData) {
-  const parsed = signupSchema.safeParse(Object.fromEntries(form))
-  if (!parsed.success) fail('signup', parsed.error.issues[0].message)
-  const { email, password, fullName } = parsed.data!
-  const supabase = await createClient()
-  const { error } = await supabase.auth.signUp({
-    email,
-    password,
-    options: {
-      emailRedirectTo: `${site}/auth/callback`,
-      data: { full_name: fullName, policy_version: '1.0' },
-    },
-  })
-  if (error) fail('signup', error.message)
-  fail('login', 'Check your email to confirm your account.')
-}
-
-export async function login(form: FormData) {
-  const supabase = await createClient()
-  const { error } = await supabase.auth.signInWithPassword({
-    email: String(form.get('email')),
-    password: String(form.get('password')),
-  })
-  if (error) fail('login', 'Email or password not recognised, or email not confirmed.')
+export async function signup() {
   redirect('/parent/dashboard')
 }
 
-export async function requestReset(form: FormData) {
-  const supabase = await createClient()
-  await supabase.auth.resetPasswordForEmail(String(form.get('email')), {
-    redirectTo: `${site}/auth/callback?next=/update-password`,
-  })
-  fail('forgot-password', 'If that account exists, we have sent a reset link.')
+export async function login() {
+  redirect('/parent/dashboard')
 }
 
-export async function updatePassword(form: FormData) {
-  const password = String(form.get('password'))
-  if (password.length < 10) fail('update-password', 'Use at least 10 characters')
-  const supabase = await createClient()
-  const { error } = await supabase.auth.updateUser({ password })
-  if (error) fail('update-password', error.message)
+export async function requestReset() {
+  redirect('/parent/dashboard')
+}
+
+export async function updatePassword() {
   redirect('/parent/dashboard')
 }
 
 export async function logout() {
-  const supabase = await createClient()
-  await supabase.auth.signOut()
-  redirect('/login')
+  redirect('/')
 }

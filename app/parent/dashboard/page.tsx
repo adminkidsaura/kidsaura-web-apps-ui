@@ -1,6 +1,5 @@
 import Link from 'next/link'
-import { requireUser } from '@/lib/auth'
-import { logout } from '@/app/(auth)/actions'
+import { demoActivities, demoQuestions, getDemoState } from '@/lib/demo'
 
 type QuizAttempt = {
   id: string
@@ -12,13 +11,18 @@ type QuizAttempt = {
 }
 
 export default async function ParentDashboard() {
-  const { supabase } = await requireUser()
-  const { data: attempts } = await supabase
-    .from('quiz_attempts')
-    .select('id, score, question_ids, completed_at, child_profiles!inner(display_name), activities(title)')
-    .not('completed_at', 'is', null)
-    .order('completed_at', { ascending: false })
-    .limit(20)
+  const state = await getDemoState()
+  const attempts = state.attempts
+    .filter((attempt) => attempt.completedAt)
+    .sort((left, right) => (right.completedAt ?? '').localeCompare(left.completedAt ?? ''))
+    .map((attempt) => ({
+      id: attempt.id,
+      score: attempt.score ?? 0,
+      question_ids: (demoQuestions[attempt.category] ?? []).map((question) => question.id),
+      completed_at: attempt.completedAt!,
+      child_profiles: [{ display_name: state.children.find((child) => child.id === attempt.childId)?.display_name ?? 'Learner' }],
+      activities: [{ title: demoActivities.find((activity) => activity.id === attempt.activityId)?.title ?? 'Maths activity' }],
+    }))
 
   return (
     <main className="min-h-screen bg-[#f4f7f1] text-[#21372e]">
@@ -35,11 +39,9 @@ export default async function ParentDashboard() {
             <Link href="/play" className="py-2 text-[#607168] transition hover:text-[#21372e]">Play</Link>
             <Link href="/parent/settings" className="py-2 text-[#607168] transition hover:text-[#21372e]">Settings</Link>
           </nav>
-          <form action={logout}>
-            <button className="rounded-md border border-[#cbd6cc] px-4 py-2 text-sm font-semibold text-[#40564a] transition hover:border-[#809688] hover:bg-[#f4f7f1] focus:outline-none focus:ring-4 focus:ring-[#527c63]/20">
-              Log out
-            </button>
-          </form>
+          <Link href="/" className="rounded-md border border-[#cbd6cc] px-4 py-2 text-sm font-semibold text-[#40564a] transition hover:border-[#809688] hover:bg-[#f4f7f1] focus:outline-none focus:ring-4 focus:ring-[#527c63]/20">
+            Demo home
+          </Link>
         </div>
       </header>
 

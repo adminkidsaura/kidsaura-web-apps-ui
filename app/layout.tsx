@@ -9,7 +9,12 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en">
-      <body>{children}</body>
+      <body>
+        <div className="bg-[#1e332d] px-4 py-2 text-center text-xs font-semibold text-white">
+          DEMO MODE · No account or database connection
+        </div>
+        {children}
+      </body>
     </html>
   );
 }

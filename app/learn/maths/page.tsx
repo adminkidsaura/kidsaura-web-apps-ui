@@ -1,14 +1,8 @@
 import Link from 'next/link'
-import { requireUser } from '@/lib/auth'
+import { demoActivities, demoTopics, getDemoState } from '@/lib/demo'
 import { startQuiz } from './actions'
-import { logout } from '@/app/(auth)/actions'
 
-const difficultyLabels: Record<string, string> = {
-  foundation: 'Foundation',
-  developing: 'Developing',
-  intermediate: 'Intermediate',
-  advanced: 'Advanced',
-}
+export const instant = false
 
 const categories = [
   { slug: 'counting', name: 'Counting', description: 'Count playful objects and practise number recognition.', symbol: '123' },
@@ -19,16 +13,10 @@ const categories = [
 export default async function Maths({ searchParams }: { searchParams: Promise<{ child?: string; category?: string }> }) {
   const { child, category: categoryParam } = await searchParams
   const category = categories.find((item) => item.slug === categoryParam)
-  const { supabase, userId } = await requireUser()
-  const { data: children } = await supabase
-    .from('child_profiles').select('id, display_name, grade').eq('parent_id', userId)
+  const { children } = await getDemoState()
   const selectedChild = children?.find((profile) => profile.id === child)
-  const { data: activities } = child && selectedChild && category
-    ? await supabase.from('activities').select('id, title, difficulty, topic_id').eq('is_published', true)
-    : { data: null }
-  const { data: topics } = activities?.length
-    ? await supabase.from('topics').select('id, slug').in('id', [...new Set(activities.map((activity) => activity.topic_id))])
-    : { data: null }
+  const activities = child && selectedChild && category ? demoActivities : null
+  const topics = activities?.length ? demoTopics : null
   const topicSlugs = new Map(topics?.map((topic) => [topic.id, topic.slug]))
   const isJuniorGarden = (activity: NonNullable<typeof activities>[number]) => (
     selectedChild?.grade === 'Junior Infants'
@@ -52,11 +40,9 @@ export default async function Maths({ searchParams }: { searchParams: Promise<{ 
             <Link href="/play" className="py-2 text-[#607168] transition hover:text-[#21372e]">Play</Link>
             <Link href="/parent/settings" className="py-2 text-[#607168] transition hover:text-[#21372e]">Settings</Link>
           </nav>
-          <form action={logout}>
-            <button className="rounded-md border border-[#cbd6cc] px-4 py-2 text-sm font-semibold text-[#40564a] transition hover:border-[#809688] hover:bg-[#f4f7f1] focus:outline-none focus:ring-4 focus:ring-[#527c63]/20">
-              Log out
-            </button>
-          </form>
+          <Link href="/" className="rounded-md border border-[#cbd6cc] px-4 py-2 text-sm font-semibold text-[#40564a] transition hover:border-[#809688] hover:bg-[#f4f7f1] focus:outline-none focus:ring-4 focus:ring-[#527c63]/20">
+            Demo home
+          </Link>
         </div>
       </header>
 
@@ -125,7 +111,7 @@ export default async function Maths({ searchParams }: { searchParams: Promise<{ 
                       <span className="min-w-0">
                         <span className="block truncate text-lg font-semibold text-[#263d32]">{isJuniorGarden(activity) ? 'Number Garden' : activity.title}</span>
                         <span className="mt-1 inline-flex rounded-full bg-[#edf1e9] px-2.5 py-1 text-xs font-semibold text-[#566d5d]">
-                          {selectedChild.grade === 'Junior Infants' ? 'Junior Infants · 10 questions' : difficultyLabels[activity.difficulty] ?? activity.difficulty}
+                          Demo set · 3 questions
                         </span>
                         {isJuniorGarden(activity) && (
                           <span className="mt-2 block text-sm text-[#607168]">{category.description} Friendly garden surprises make practice fun.</span>

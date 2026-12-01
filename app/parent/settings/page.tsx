@@ -1,21 +1,18 @@
-import { redirect } from 'next/navigation'
+import { revalidatePath } from 'next/cache'
 import Link from 'next/link'
-import { requireUser } from '@/lib/auth'
-import { adminClient } from '@/lib/supabase/admin'
-import { logout } from '@/app/(auth)/actions'
+import { redirect } from 'next/navigation'
+import { resetDemoState } from '@/lib/demo'
 
-async function deleteAccount(form: FormData) {
+async function resetDemo() {
   'use server'
-  const { supabase, userId } = await requireUser()
-  if (form.get('confirm') !== 'DELETE') redirect('/parent/settings')
-  const { error } = await adminClient().auth.admin.deleteUser(userId)
-  if (error) throw new Error('Could not delete the account')
-  await supabase.auth.signOut({ scope: 'local' })
-  redirect('/')
+  await resetDemoState()
+  revalidatePath('/parent/children')
+  revalidatePath('/parent/dashboard')
+  revalidatePath('/play')
+  redirect('/parent/dashboard')
 }
 
-export default async function Settings() {
-  await requireUser()
+export default function Settings() {
   return (
     <main className="min-h-screen bg-[#f4f7f1] text-[#21372e]">
       <header className="border-b border-[#dce4da] bg-[#fffefa]">
@@ -31,11 +28,9 @@ export default async function Settings() {
             <Link href="/play" className="py-2 text-[#607168] transition hover:text-[#21372e]">Play</Link>
             <span aria-current="page" className="border-b-2 border-[#bd6849] py-2 font-bold text-[#21372e]">Settings</span>
           </nav>
-          <form action={logout}>
-            <button className="rounded-md border border-[#cbd6cc] px-4 py-2 text-sm font-semibold text-[#40564a] transition hover:border-[#809688] hover:bg-[#f4f7f1] focus:outline-none focus:ring-4 focus:ring-[#527c63]/20">
-              Log out
-            </button>
-          </form>
+          <Link href="/" className="rounded-md border border-[#cbd6cc] px-4 py-2 text-sm font-semibold text-[#40564a] transition hover:border-[#809688] hover:bg-[#f4f7f1] focus:outline-none focus:ring-4 focus:ring-[#527c63]/20">
+            Demo home
+          </Link>
         </div>
       </header>
 
@@ -46,26 +41,15 @@ export default async function Settings() {
           <p className="mt-3 leading-7 text-[#607168]">Manage your account and family data.</p>
         </div>
 
-        <section aria-labelledby="delete-account-heading" className="mt-12 max-w-3xl border-t-2 border-[#ad5844] pt-6">
-          <p className="text-xs font-bold uppercase tracking-[0.15em] text-[#a94937]">Permanent action</p>
-          <h2 id="delete-account-heading" className="mt-2 font-serif text-2xl font-bold text-[#733f32]">Delete your account</h2>
+        <section aria-labelledby="demo-reset-heading" className="mt-12 max-w-3xl border-t border-[#cfd9cf] pt-6">
+          <p className="text-xs font-bold uppercase tracking-[0.15em] text-[#bd6849]">Demo data</p>
+          <h2 id="demo-reset-heading" className="mt-2 font-serif text-2xl font-bold">Reset the demo</h2>
           <p className="mt-3 max-w-2xl leading-7 text-[#596b62]">
-            This permanently deletes your account, all child profiles, and their quiz results. This cannot be undone.
+            Restore the sample learner, quiz history, and car garage in this browser.
           </p>
-          <form action={deleteAccount} className="mt-7 grid max-w-md gap-4">
-            <label htmlFor="confirm-delete" className="grid gap-2 text-sm font-semibold text-[#30463c]">
-              Type <span className="font-mono text-[#873b2d]">DELETE</span> to confirm
-              <input
-                id="confirm-delete"
-                name="confirm"
-                autoComplete="off"
-                required
-                className="h-12 w-full rounded-md border border-[#c8d0c8] bg-[#fffefa] px-4 text-base font-normal text-[#20372e] outline-none transition focus:border-[#a94937] focus:ring-4 focus:ring-[#a94937]/15"
-                placeholder="DELETE"
-              />
-            </label>
-            <button className="min-h-12 rounded-md bg-[#a94937] px-5 py-3 text-sm font-bold text-white transition hover:bg-[#873b2d] focus:outline-none focus:ring-4 focus:ring-[#a94937]/25">
-              Permanently delete account
+          <form action={resetDemo} className="mt-6">
+            <button className="min-h-12 rounded-md bg-[#23483c] px-5 py-3 text-sm font-bold text-white transition hover:bg-[#315e4f] focus:outline-none focus:ring-4 focus:ring-[#527c63]/25">
+              Reset demo data
             </button>
           </form>
         </section>

@@ -1,34 +1,42 @@
 import { notFound } from 'next/navigation'
-import { requireUser } from '@/lib/auth'
+import { demoActivities, demoQuestions, getDemoState } from '@/lib/demo'
 import ResultsExperience, { type ReviewQuestion } from '@/components/quiz/ResultsExperience'
+
+export const instant = false
 
 export default async function Results({ params }: { params: Promise<{ attemptId: string }> }) {
   const { attemptId } = await params
-  const { supabase } = await requireUser()
-  const { data: a } = await supabase
-    .from('quiz_attempts').select('child_id, activity_id, score, question_ids, started_at, completed_at').eq('id', attemptId).single()
-  if (!a || a.score === null) notFound()
-
-  const [{ data: activity }, { data: review, error: reviewError }] = await Promise.all([
-    supabase.from('activities').select('title').eq('id', a.activity_id).single(),
-    supabase.rpc('get_attempt_review', { p_attempt: attemptId }),
-  ])
-  if (reviewError) throw new Error('Could not load the quiz review')
-
+  const state = await getDemoState()
+  const attempt = state.attempts.find((item) => item.id === attemptId && item.completedAt)
+  if (!attempt) notFound()
+  const questions = demoQuestions[attempt.category]
+  if (!questions) notFound()
+  const activity = demoActivities.find((item) => item.id === attempt.activityId)
+  const review = questions.map((question) => ({
+    id: question.id,
+    type: question.type,
+    prompt: question.prompt,
+    options: question.options,
+    correct_answer: question.correct_answer,
+    explanation: question.explanation,
+    was_correct: question.type === 'number'
+      ? Number(attempt.answers[question.id]) === Number(question.correct_answer)
+      : attempt.answers[question.id] === question.correct_answer,
+  }))
   const elapsedSeconds = Math.max(0, Math.floor(
-    (new Date(a.completed_at).getTime() - new Date(a.started_at).getTime()) / 1000,
+    (new Date(attempt.completedAt!).getTime() - new Date(attempt.startedAt).getTime()) / 1000,
   ))
   const timeTaken = `${Math.floor(elapsedSeconds / 60)}m ${String(elapsedSeconds % 60).padStart(2, '0')}s`
 
   return (
     <ResultsExperience
-      activityName={activity?.title.replace(': Junior Infants', '') ?? 'Maths activity'}
+      activityName={activity?.title ?? 'Maths activity'}
       attemptId={attemptId}
-      childId={a.child_id}
-      score={a.score}
-      total={a.question_ids.length}
+      childId={attempt.childId}
+      score={attempt.score ?? 0}
+      total={questions.length}
       timeTaken={timeTaken}
-      questionResults={(review ?? []) as ReviewQuestion[]}
+      questionResults={review as ReviewQuestion[]}
     />
   )
 }

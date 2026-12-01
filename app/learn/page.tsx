@@ -1,6 +1,4 @@
 import Link from 'next/link'
-import { requireUser } from '@/lib/auth'
-import { logout } from '@/app/(auth)/actions'
 
 const subjects = [
   { name: 'Maths', description: 'Build number sense and practise problem-solving.', href: '/learn/maths', status: 'Available', tone: 'bg-[#e6eee5] text-[#426b56]' },
@@ -10,8 +8,6 @@ const subjects = [
 ]
 
 export default async function LearnPage() {
-  await requireUser()
-
   return (
     <main className="min-h-screen bg-[#f4f7f1] text-[#21372e]">
       <header className="border-b border-[#dce4da] bg-[#fffefa]">
@@ -27,11 +23,9 @@ export default async function LearnPage() {
             <Link href="/play" className="py-2 text-[#607168] transition hover:text-[#21372e]">Play</Link>
             <Link href="/parent/settings" className="py-2 text-[#607168] transition hover:text-[#21372e]">Settings</Link>
           </nav>
-          <form action={logout}>
-            <button className="rounded-md border border-[#cbd6cc] px-4 py-2 text-sm font-semibold text-[#40564a] transition hover:border-[#809688] hover:bg-[#f4f7f1] focus:outline-none focus:ring-4 focus:ring-[#527c63]/20">
-              Log out
-            </button>
-          </form>
+          <Link href="/" className="rounded-md border border-[#cbd6cc] px-4 py-2 text-sm font-semibold text-[#40564a] transition hover:border-[#809688] hover:bg-[#f4f7f1] focus:outline-none focus:ring-4 focus:ring-[#527c63]/20">
+            Demo home
+          </Link>
         </div>
       </header>
 

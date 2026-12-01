@@ -1,14 +1,8 @@
 import Link from 'next/link'
-import { createClient } from '@/lib/supabase/server'
-import { logout } from '@/app/(auth)/actions'
 
 export const instant = false
 
-export default async function Home() {
-  const supabase = await createClient()
-  const { data } = await supabase.auth.getClaims()
-  const isSignedIn = Boolean(data?.claims)
-
+export default function Home() {
   return (
     <main className="min-h-screen bg-[#fbf8ef] text-[#1e332d]">
       <section className="relative isolate flex min-h-[620px] flex-col overflow-hidden bg-[#23483c] text-white sm:min-h-[680px]">
@@ -24,22 +18,9 @@ export default async function Home() {
             <span className="grid size-10 place-items-center rounded-full bg-[#f7c95c] font-serif text-xl font-bold text-[#233c32]">K</span>
             <span className="font-serif text-2xl font-bold">KidsAura</span>
           </Link>
-          {isSignedIn ? (
-            <div className="flex items-center gap-3">
-              <Link href="/parent/dashboard" className="rounded-full border border-white/60 px-5 py-2.5 text-sm font-semibold transition hover:bg-white hover:text-[#1e332d]">
-                Parent dashboard
-              </Link>
-              <form action={logout}>
-                <button className="rounded-full border border-white/60 px-5 py-2.5 text-sm font-semibold transition hover:bg-white hover:text-[#1e332d]">
-                  Log out
-                </button>
-              </form>
-            </div>
-          ) : (
-            <Link href="/login" className="rounded-full border border-white/60 px-5 py-2.5 text-sm font-semibold transition hover:bg-white hover:text-[#1e332d]">
-              Parent sign in
-            </Link>
-          )}
+          <Link href="/parent/dashboard" className="rounded-full border border-white/60 px-5 py-2.5 text-sm font-semibold transition hover:bg-white hover:text-[#1e332d]">
+            Parent space
+          </Link>
         </header>
 
         <div className="mx-auto flex w-full max-w-7xl flex-1 items-center px-5 pb-20 pt-16 sm:px-8 sm:pb-24">
@@ -55,11 +36,9 @@ export default async function Home() {
               <Link href="/learn" className="rounded-full bg-[#f7c95c] px-7 py-3.5 font-bold text-[#233c32] transition hover:bg-[#ffdc83]">
                 Start learning
               </Link>
-              {!isSignedIn && (
-                <Link href="/signup" className="rounded-full border border-white/60 px-7 py-3.5 font-semibold transition hover:bg-white/10">
-                  Create a parent account
-                </Link>
-              )}
+              <Link href="/parent/children" className="rounded-full border border-white/60 px-7 py-3.5 font-semibold transition hover:bg-white/10">
+                Choose a learner
+              </Link>
             </div>
           </div>
         </div>
@@ -76,8 +55,8 @@ export default async function Home() {
           <Link href="/learn" className="rounded-full bg-[#23483c] px-6 py-3 font-semibold text-white transition hover:bg-[#315e4f]">
             Explore learning
           </Link>
-          <Link href={isSignedIn ? '/parent/dashboard' : '/login'} className="rounded-full border border-[#b8c5bb] px-6 py-3 font-semibold transition hover:bg-white">
-            {isSignedIn ? 'Parent dashboard' : 'Parent sign in'}
+          <Link href="/parent/dashboard" className="rounded-full border border-[#b8c5bb] px-6 py-3 font-semibold transition hover:bg-white">
+            Parent overview
           </Link>
         </div>
       </section>

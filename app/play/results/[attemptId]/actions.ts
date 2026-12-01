@@ -1,7 +1,7 @@
 'use server'
 
 import { redirect } from 'next/navigation'
-import { requireUser } from '@/lib/auth'
+import { createDemoId, getDemoState, saveDemoState } from '@/lib/demo'
 
 export async function startFreshAttempt(
   _previousState: { error: string },
@@ -12,25 +12,22 @@ export async function startFreshAttempt(
     return { error: 'This activity could not be restarted. Return to Maths and choose an activity.' }
   }
 
-  const { supabase } = await requireUser()
-  const { data: previousAttempt, error: previousAttemptError } = await supabase
-    .from('quiz_attempts')
-    .select('child_id, activity_id, question_category, score')
-    .eq('id', previousAttemptId)
-    .single()
-
-  if (previousAttemptError || !previousAttempt || previousAttempt.score === null) {
+  const state = await getDemoState()
+  const previousAttempt = state.attempts.find((attempt) => attempt.id === previousAttemptId)
+  if (!previousAttempt?.completedAt) {
     return { error: 'This activity could not be restarted. Return to Maths and choose an activity.' }
   }
 
-  const { data: attemptId, error } = await supabase.rpc('start_attempt', {
-    p_child: previousAttempt.child_id,
-    p_activity: previousAttempt.activity_id,
-    p_category: previousAttempt.question_category ?? 'addition',
+  const attemptId = createDemoId()
+  state.attempts.push({
+    id: attemptId,
+    childId: previousAttempt.childId,
+    activityId: previousAttempt.activityId,
+    category: previousAttempt.category,
+    startedAt: new Date().toISOString(),
+    answers: {},
   })
-
-  if (error || !attemptId) {
-    return { error: 'We could not start a new question set. Please try again.' }
-  }
-  redirect(`/play/activity/${previousAttempt.activity_id}?attempt=${attemptId}`)
+  state.attempts = state.attempts.slice(-5)
+  await saveDemoState(state)
+  redirect(`/play/activity/${previousAttempt.activityId}?attempt=${attemptId}`)
 }
