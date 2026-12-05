@@ -28,6 +28,7 @@ export default async function Settings() {
             <Link href="/parent/dashboard" className="py-2 text-[#607168] transition hover:text-[#21372e]">Overview</Link>
             <Link href="/parent/children" className="py-2 text-[#607168] transition hover:text-[#21372e]">Children</Link>
             <Link href="/learn" className="py-2 text-[#607168] transition hover:text-[#21372e]">Learn</Link>
+            <Link href="/points" className="py-2 text-[#607168] transition hover:text-[#21372e]">Points</Link>
             <Link href="/play" className="py-2 text-[#607168] transition hover:text-[#21372e]">Play</Link>
             <span aria-current="page" className="border-b-2 border-[#bd6849] py-2 font-bold text-[#21372e]">Settings</span>
           </nav>

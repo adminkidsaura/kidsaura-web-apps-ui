@@ -12,6 +12,7 @@ export default async function PlayPage({ searchParams }: { searchParams: Promise
     .eq('parent_id', userId)
     .order('created_at')
   const selectedChild = children?.find((profile) => profile.id === childParam)
+    ?? (children?.length === 1 ? children[0] : undefined)
   const { data: gameData } = selectedChild
     ? await supabase.rpc('get_car_game_data', { p_child: selectedChild.id })
     : { data: null }
@@ -22,12 +23,12 @@ export default async function PlayPage({ searchParams }: { searchParams: Promise
     selected_customizations: Record<string, string>
     unlocked_options: { category: string; option_id: string }[]
   }> | null
-  const savedGame = rawGame ? {
-    balance: typeof rawGame.balance === 'number' ? rawGame.balance : 0,
-    selected_car: rawGame.selected_car ?? 'starter',
-    unlocked_cars: Array.isArray(rawGame.unlocked_cars) ? rawGame.unlocked_cars : ['starter'],
-    selected_customizations: rawGame.selected_customizations ?? { wheels: 'classic', windows: 'sky', sticker: 'none', accessory: 'none' },
-    unlocked_options: Array.isArray(rawGame.unlocked_options)
+  const savedGame = selectedChild ? {
+    balance: typeof rawGame?.balance === 'number' ? rawGame.balance : 0,
+    selected_car: rawGame?.selected_car ?? 'starter',
+    unlocked_cars: Array.isArray(rawGame?.unlocked_cars) ? rawGame.unlocked_cars : ['starter'],
+    selected_customizations: rawGame?.selected_customizations ?? { wheels: 'classic', windows: 'sky', sticker: 'none', accessory: 'none' },
+    unlocked_options: Array.isArray(rawGame?.unlocked_options)
       ? rawGame.unlocked_options.filter((option): option is { category: string; option_id: string } => (
         !!option && typeof option.category === 'string' && typeof option.option_id === 'string'
       ))
@@ -38,6 +39,7 @@ export default async function PlayPage({ searchParams }: { searchParams: Promise
         { category: 'accessory', option_id: 'none' },
       ],
   } : null
+  const learnerQuery = selectedChild ? `?child=${selectedChild.id}` : ''
 
   return (
     <main className="min-h-screen bg-[#f4f7f1] text-[#21372e]">
@@ -48,9 +50,10 @@ export default async function PlayPage({ searchParams }: { searchParams: Promise
             <span className="font-serif text-xl font-bold">KidsAura</span>
           </Link>
           <nav aria-label="Parent navigation" className="order-3 flex w-full items-center gap-6 overflow-x-auto text-sm sm:order-none sm:w-auto">
-            <Link href="/parent/dashboard" className="py-2 text-[#607168] transition hover:text-[#21372e]">Overview</Link>
+            <Link href={`/parent/dashboard${learnerQuery}`} className="py-2 text-[#607168] transition hover:text-[#21372e]">Overview</Link>
             <Link href="/parent/children" className="py-2 text-[#607168] transition hover:text-[#21372e]">Children</Link>
-            <Link href="/learn" className="py-2 text-[#607168] transition hover:text-[#21372e]">Learn</Link>
+            <Link href={`/learn${learnerQuery}`} className="py-2 text-[#607168] transition hover:text-[#21372e]">Learn</Link>
+            <Link href={`/points${learnerQuery}`} className="py-2 text-[#607168] transition hover:text-[#21372e]">Points</Link>
             <span aria-current="page" className="border-b-2 border-[#bd6849] py-2 font-bold text-[#21372e]">Play</span>
             <Link href="/parent/settings" className="py-2 text-[#607168] transition hover:text-[#21372e]">Settings</Link>
           </nav>
@@ -73,7 +76,7 @@ export default async function PlayPage({ searchParams }: { searchParams: Promise
           initialCustomizations={savedGame.selected_customizations}
           initialUnlockedOptions={savedGame.unlocked_options}
         />
-      ) : children?.length ? (
+      ) : children && children.length > 1 ? (
         <section className="mx-auto max-w-3xl px-5 py-12 sm:px-8">
           <p className="text-xs font-bold uppercase tracking-[0.15em] text-[#bd6849]">Pick a driver</p>
           <h1 className="mt-2 font-serif text-4xl font-bold text-[#26473b]">Who is driving today?</h1>

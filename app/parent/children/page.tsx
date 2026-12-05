@@ -11,6 +11,7 @@ export default async function Children({ searchParams }: { searchParams: Promise
   const { limit } = await searchParams
   const { data: children } = await supabase
     .from('child_profiles').select('id, display_name, grade').eq('parent_id', userId).order('created_at')
+  const profileLimitReached = process.env.NODE_ENV === 'production' && Boolean(children?.length)
   return (
     <main className="min-h-screen bg-[#f4f7f1] text-[#21372e]">
       <header className="border-b border-[#dce4da] bg-[#fffefa]">
@@ -23,6 +24,7 @@ export default async function Children({ searchParams }: { searchParams: Promise
             <Link href="/parent/dashboard" className="py-2 text-[#607168] transition hover:text-[#21372e]">Overview</Link>
             <span aria-current="page" className="border-b-2 border-[#bd6849] py-2 font-bold text-[#21372e]">Children</span>
             <Link href="/learn" className="py-2 text-[#607168] transition hover:text-[#21372e]">Learn</Link>
+            <Link href="/points" className="py-2 text-[#607168] transition hover:text-[#21372e]">Points</Link>
             <Link href="/play" className="py-2 text-[#607168] transition hover:text-[#21372e]">Play</Link>
             <Link href="/parent/settings" className="py-2 text-[#607168] transition hover:text-[#21372e]">Settings</Link>
           </nav>
@@ -92,7 +94,7 @@ export default async function Children({ searchParams }: { searchParams: Promise
           </section>
 
           <section aria-labelledby="add-child-heading" className="h-fit border-t border-[#cfd9cf] pt-6 lg:border-l lg:border-t-0 lg:pl-10 lg:pt-0">
-            {children?.length ? (
+            {profileLimitReached ? (
               <>
                 <p className="text-xs font-bold uppercase tracking-[0.15em] text-[#bd6849]">Free trial limit reached</p>
                 <h2 id="add-child-heading" className="mt-2 font-serif text-2xl font-bold">Need another profile?</h2>
@@ -105,7 +107,7 @@ export default async function Children({ searchParams }: { searchParams: Promise
               <>
                 <p className="text-xs font-bold uppercase tracking-[0.15em] text-[#bd6849]">Family profiles</p>
                 <h2 id="add-child-heading" className="mt-2 font-serif text-2xl font-bold">Add a child</h2>
-                <p className="mt-2 text-sm leading-6 text-[#607168]">The free trial includes one child profile. Use a first name or nickname only.</p>
+                <p className="mt-2 text-sm leading-6 text-[#607168]">Use a first name or nickname only.</p>
                 <form action={addChild} className="mt-6 grid gap-5">
                   <label className="grid gap-2 text-sm font-semibold text-[#30463c]">
                     Display name
