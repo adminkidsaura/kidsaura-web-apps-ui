@@ -38,6 +38,22 @@
 	animation: car-bump 0.28s ease-in-out;
 }
 
+.garage-car-canvas {
+	display: block;
+	width: 100%;
+	height: 100%;
+}
+
+.driving-scene-canvas {
+	display: block;
+	width: 100%;
+	height: 100%;
+}
+
+.garage-car-viewer.is-dragging {
+	cursor: grabbing;
+}
+
 .coin-road-divider {
 	background-image: repeating-linear-gradient(
 		to bottom,
