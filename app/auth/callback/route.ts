@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 
 export async function GET(request: NextRequest) {
-  const site = process.env.NEXT_PUBLIC_SITE_URL!
+  const site = request.nextUrl.origin
   const code = request.nextUrl.searchParams.get('code')
   // Only allow known destinations, to avoid open redirects.
   const next = request.nextUrl.searchParams.get('next') === '/update-password'

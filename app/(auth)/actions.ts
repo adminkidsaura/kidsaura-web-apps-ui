@@ -1,9 +1,9 @@
 'use server'
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
+import { getSiteUrl } from '@/lib/site-url'
 import { signupSchema } from '@/lib/validation'
 
-const site = process.env.NEXT_PUBLIC_SITE_URL!
 const fail = (page: string, msg: string): never =>
   redirect(`/${page}?message=${encodeURIComponent(msg)}`)
 
@@ -11,6 +11,7 @@ export async function signup(form: FormData) {
   const parsed = signupSchema.safeParse(Object.fromEntries(form))
   if (!parsed.success) fail('signup', parsed.error.issues[0].message)
   const { email, password, fullName } = parsed.data!
+  const site = await getSiteUrl()
   const supabase = await createClient()
   const { error } = await supabase.auth.signUp({
     email,
@@ -35,10 +36,12 @@ export async function login(form: FormData) {
 }
 
 export async function requestReset(form: FormData) {
+  const site = await getSiteUrl()
   const supabase = await createClient()
-  await supabase.auth.resetPasswordForEmail(String(form.get('email')), {
+  const { error } = await supabase.auth.resetPasswordForEmail(String(form.get('email')), {
     redirectTo: `${site}/auth/callback?next=/update-password`,
   })
+  if (error) fail('forgot-password', 'We could not send a reset email right now. Please try again later.')
   fail('forgot-password', 'If that account exists, we have sent a reset link.')
 }
 

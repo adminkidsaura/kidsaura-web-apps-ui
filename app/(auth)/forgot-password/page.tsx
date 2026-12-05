@@ -1,15 +1,64 @@
+import Link from 'next/link'
 import { requestReset } from '../actions'
+
+export const instant = false
 
 export default async function Forgot({ searchParams }: { searchParams: Promise<{ message?: string }> }) {
   const { message } = await searchParams
   return (
-    <main className="mx-auto max-w-sm p-6">
-      <h1 className="text-2xl font-bold">Reset your password</h1>
-      {message && <p role="status" className="my-3">{message}</p>}
-      <form action={requestReset} className="mt-4 grid gap-3">
-        <label>Email<input name="email" type="email" required className="w-full rounded border p-2" /></label>
-        <button className="rounded bg-indigo-700 p-3 text-white">Send link</button>
-      </form>
+    <main className="grid min-h-screen bg-[#fbf8ef] text-[#20372e] lg:grid-cols-[1.05fr_0.95fr]">
+      <section className="relative isolate flex min-h-[230px] flex-col justify-between overflow-hidden bg-[#23483c] px-6 py-5 text-white sm:min-h-[300px] sm:px-10 lg:min-h-screen lg:px-14 lg:py-10">
+        <div
+          role="img"
+          aria-label="A child enjoying a playful moment outside"
+          className="absolute inset-0 -z-20 bg-cover bg-center"
+          style={{ backgroundImage: "url('https://images.unsplash.com/photo-1503454537195-1dcabb73ffb9?auto=format&fit=crop&w=1800&q=85')" }}
+        />
+        <div className="absolute inset-0 -z-10 bg-[#102820]/55" />
+        <Link href="/" className="flex w-fit items-center gap-3" aria-label="KidsAura home">
+          <span className="grid size-10 place-items-center rounded-full bg-[#f7c95c] font-serif text-xl font-bold text-[#233c32]">K</span>
+          <span className="font-serif text-2xl font-bold">KidsAura</span>
+        </Link>
+        <div className="max-w-lg pb-2 pt-10 lg:pb-8">
+          <p className="mb-3 text-xs font-bold uppercase tracking-[0.16em] text-[#f7d88e]">A fresh start</p>
+          <h2 className="font-serif text-3xl font-bold leading-tight sm:text-4xl lg:text-5xl">We’ll help you get back to learning.</h2>
+          <p className="mt-4 hidden max-w-md text-base leading-7 text-white/90 sm:block">Enter your parent account email and we’ll send a secure password reset link.</p>
+        </div>
+        <span className="absolute bottom-0 left-0 right-0 h-2 bg-[#e88d68]" />
+      </section>
+
+      <section className="flex items-center justify-center px-6 py-10 sm:px-10 lg:px-14">
+        <div className="w-full max-w-md">
+          <Link href="/login" className="mb-10 inline-flex items-center gap-2 text-sm font-semibold text-[#52645c] transition hover:text-[#20372e]">
+            <span aria-hidden="true">←</span> Back to sign in
+          </Link>
+          <p className="text-sm font-bold uppercase tracking-[0.14em] text-[#bd6849]">Parent space</p>
+          <h1 className="mt-2 font-serif text-4xl font-bold text-[#20372e] sm:text-5xl">Reset your password</h1>
+          <p className="mt-3 leading-7 text-[#596b62]">We’ll email you a secure link to choose a new password.</p>
+          {message && (
+            <p role="status" className="mt-6 rounded-lg border border-[#d99a82] bg-[#fff0e8] px-4 py-3 text-sm leading-6 text-[#793f2c]">
+              {message}
+            </p>
+          )}
+          <form action={requestReset} className="mt-8 grid gap-5">
+            <label htmlFor="reset-email" className="grid gap-2 text-sm font-semibold text-[#30463c]">
+              Email address
+              <input
+                id="reset-email"
+                name="email"
+                type="email"
+                autoComplete="email"
+                required
+                className="h-12 w-full rounded-lg border border-[#c8d0c8] bg-white px-4 text-base font-normal text-[#20372e] outline-none transition placeholder:text-[#89968e] focus:border-[#527c63] focus:ring-4 focus:ring-[#527c63]/15"
+                placeholder="you@example.com"
+              />
+            </label>
+            <button className="h-12 rounded-lg bg-[#23483c] px-5 font-bold text-white transition hover:bg-[#315e4f] focus:outline-none focus:ring-4 focus:ring-[#527c63]/30">
+              Send reset link
+            </button>
+          </form>
+        </div>
+      </section>
     </main>
   )
 }
