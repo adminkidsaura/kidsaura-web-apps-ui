@@ -26,6 +26,7 @@ export default function ResultsExperience({
   timeTaken,
   questionResults,
   attemptId,
+  parentEmailStatus,
 }: {
   activityName: string
   childId: string
@@ -34,6 +35,7 @@ export default function ResultsExperience({
   timeTaken: string
   questionResults: ReviewQuestion[]
   attemptId: string
+  parentEmailStatus?: string
 }) {
   const reviewQuestions = questionResults.filter((question) => !question.was_correct)
   const [index, setIndex] = useState(0)
@@ -83,6 +85,28 @@ export default function ResultsExperience({
             <p className="mt-1 text-sm font-semibold text-[#607168]">Time taken</p>
           </div>
         </section>
+
+        <div className="mt-5 flex justify-center">
+          <Link href="/" className="inline-flex min-h-12 items-center justify-center rounded-full bg-[#23483c] px-6 py-3 font-bold text-white transition hover:bg-[#315e4f] focus:outline-none focus:ring-4 focus:ring-[#527c63]/25">
+            Go to Home
+          </Link>
+        </div>
+
+        {parentEmailStatus === 'sent' && (
+          <p role="status" className="mt-4 rounded-xl bg-[#e6f1e2] px-4 py-3 text-center text-sm font-semibold text-[#315c39]">
+            A summary of this quiz was emailed to your parent.
+          </p>
+        )}
+        {parentEmailStatus === 'not-configured' && (
+          <p role="status" className="mt-4 rounded-xl bg-[#fff7df] px-4 py-3 text-center text-sm font-semibold text-[#71571e]">
+            Your result is saved, but parent email updates aren’t set up yet.
+          </p>
+        )}
+        {(parentEmailStatus === 'unavailable' || parentEmailStatus === 'failed') && (
+          <p role="status" className="mt-4 rounded-xl bg-[#fff7df] px-4 py-3 text-center text-sm font-semibold text-[#71571e]">
+            Your result is saved, but we couldn’t email the parent account.
+          </p>
+        )}
 
         <section aria-labelledby="answer-recap-heading" className="mt-8">
           <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[#cfd9cf] pb-3">

@@ -2,7 +2,7 @@
 import { redirect } from 'next/navigation'
 import { requireUser } from '@/lib/auth'
 
-const categories = ['counting', 'addition', 'subtraction', 'comparison', 'shapes'] as const
+const categories = ['counting', 'addition', 'subtraction', 'comparison', 'shapes', 'multiplication', 'division', 'rounding', 'place-value', 'area-perimeter', 'squares', 'mixed-test'] as const
 
 async function launchCategoryQuiz(category: string, childId?: string) {
   if (!categories.includes(category as typeof categories[number])) redirect('/learn/maths')
@@ -23,6 +23,19 @@ async function launchCategoryQuiz(category: string, childId?: string) {
     redirect(`/learn/maths?category=${category}`)
   }
   const infantsGrade = selectedChild.grade === 'Junior Infants' || selectedChild.grade === 'Senior Infants'
+  const classNumber = Number.parseInt(selectedChild.grade, 10)
+  const isClassGrade = classNumber >= 1 && classNumber <= 6
+  const classOnlyCategory = ['multiplication', 'division', 'rounding', 'place-value', 'area-perimeter', 'squares', 'mixed-test'].includes(category)
+  if (isClassGrade) {
+    const allowed = category === 'addition' || category === 'subtraction'
+      || (category === 'multiplication' && classNumber >= 3)
+      || (['division', 'rounding', 'place-value', 'area-perimeter'].includes(category) && classNumber >= 4)
+      || (category === 'squares' && classNumber === 6)
+      || (category === 'mixed-test' && classNumber >= 4)
+    if (!allowed) redirect(`/learn/maths?child=${selectedChild.id}`)
+  } else if (classOnlyCategory) {
+    redirect(`/learn/maths?child=${selectedChild.id}`)
+  }
   if ((category === 'comparison' || category === 'shapes') && !infantsGrade) {
     redirect(`/learn/maths?child=${selectedChild.id}`)
   }
@@ -53,6 +66,7 @@ async function launchCategoryQuiz(category: string, childId?: string) {
     || (selectedChild.grade === 'Junior Infants' && topicSlugs.get(activity.topic_id) === 'junior-infants-number-garden')
     || (selectedChild.grade === 'Senior Infants' && topicSlugs.get(activity.topic_id) === 'senior-infants-number-practice')
     || (infantsGrade && isInfantsConceptCategory && topicSlugs.get(activity.topic_id) === 'infants-number-exploration')
+    || (isClassGrade && topicSlugs.get(activity.topic_id) === 'class-maths-practice')
   ))
   const activity = isInfantsConceptCategory && infantsGrade
     ? matchingActivities.find((item) => topicSlugs.get(item.topic_id) === 'infants-number-exploration')
@@ -60,6 +74,8 @@ async function launchCategoryQuiz(category: string, childId?: string) {
     ? matchingActivities.find((item) => topicSlugs.get(item.topic_id) === 'junior-infants-number-garden') ?? matchingActivities[0]
     : selectedChild.grade === 'Senior Infants'
       ? matchingActivities.find((item) => topicSlugs.get(item.topic_id) === 'senior-infants-number-practice') ?? matchingActivities[0]
+    : isClassGrade
+      ? matchingActivities.find((item) => topicSlugs.get(item.topic_id) === 'class-maths-practice')
     : matchingActivities[0]
 
   if (!activity) redirect(`/learn/maths?category=${category}&child=${selectedChild.id}&unavailable=1`)

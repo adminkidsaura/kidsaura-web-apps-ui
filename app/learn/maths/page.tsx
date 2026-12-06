@@ -11,6 +11,19 @@ const categories = [
   { slug: 'shapes', name: 'Shapes and Geometry', description: 'Explore 2D shapes, sides, corners, objects, and patterns.', symbol: '△' },
 ] as const
 
+const classCategories = [
+  { slug: 'addition', name: 'Addition', description: 'Practise adding numbers at your class level.', symbol: '+' },
+  { slug: 'subtraction', name: 'Subtraction', description: 'Practise taking numbers away at your class level.', symbol: '−' },
+  { slug: 'multiplication', name: 'Multiplication', description: 'Build confidence with multiplication facts.', symbol: '×' },
+  { slug: 'division', name: 'Division', description: 'Share numbers equally and practise division.', symbol: '÷' },
+  { slug: 'rounding', name: 'Rounding', description: 'Round numbers to the nearest ten or hundred.', symbol: '≈' },
+  { slug: 'place-value', name: 'Place Value', description: 'Explore the value of digits in larger numbers.', symbol: '123' },
+  { slug: 'area-perimeter', name: 'Area and Perimeter', description: 'Find the area and perimeter of triangles, squares, rectangles, and circles.', symbol: '▱' },
+  { slug: 'squares', name: 'Square Numbers', description: 'Find the square of numbers from 11 to 99.', symbol: 'x²' },
+  { slug: 'mixed-test', name: 'Take Test', description: 'Try 30 mixed maths questions in a timed test.', symbol: '✓' },
+] as const
+const allCategories = [...categories, ...classCategories]
+
 export default async function Maths({ searchParams }: { searchParams: Promise<{ child?: string; category?: string; unavailable?: string }> }) {
   const { child, category: categoryParam, unavailable } = await searchParams
   const { supabase, userId } = await requireUser()
@@ -20,12 +33,31 @@ export default async function Maths({ searchParams }: { searchParams: Promise<{ 
     ?? (children?.length === 1 ? children[0] : undefined)
   const quickStartChild = selectedChild ?? (children?.length === 1 ? children[0] : undefined)
   const isInfantsGrade = selectedChild?.grade === 'Junior Infants' || selectedChild?.grade === 'Senior Infants'
-  const requestedCategory = categories.find((item) => item.slug === categoryParam)
+  const classNumber = selectedChild?.grade ? Number.parseInt(selectedChild.grade, 10) : 0
+  const isClassGrade = classNumber >= 1 && classNumber <= 6
+  const requestedCategory = allCategories.find((item) => item.slug === categoryParam)
+  const unavailableForClass = requestedCategory && isClassGrade && (
+    (requestedCategory.slug === 'multiplication' && classNumber < 3)
+    || (['division', 'rounding', 'place-value', 'area-perimeter', 'mixed-test'].includes(requestedCategory.slug) && classNumber < 4)
+    || (requestedCategory.slug === 'squares' && classNumber !== 6)
+  )
+  const unavailableForOtherGrades = requestedCategory && !isClassGrade && (
+    ['multiplication', 'division', 'rounding', 'place-value', 'area-perimeter', 'squares', 'mixed-test'].includes(requestedCategory.slug)
+  )
   const category = (selectedChild?.grade === 'Senior Infants' && requestedCategory?.slug === 'counting')
     || (!isInfantsGrade && (requestedCategory?.slug === 'comparison' || requestedCategory?.slug === 'shapes'))
+    || unavailableForClass
+    || unavailableForOtherGrades
     ? undefined
     : requestedCategory
-  const visibleCategories = isInfantsGrade
+  const visibleCategories = isClassGrade
+    ? classCategories.filter((item) => {
+      if (item.slug === 'multiplication') return classNumber >= 3
+      if (['division', 'rounding', 'place-value', 'area-perimeter', 'mixed-test'].includes(item.slug)) return classNumber >= 4
+      if (item.slug === 'squares') return classNumber === 6
+      return item.slug === 'addition' || item.slug === 'subtraction'
+    })
+    : isInfantsGrade
     ? categories.filter((item) => selectedChild?.grade !== 'Senior Infants' || item.slug !== 'counting')
     : categories.filter((item) => item.slug !== 'comparison' && item.slug !== 'shapes')
   const learnerQuery = quickStartChild ? `?child=${quickStartChild.id}` : ''
@@ -47,11 +79,15 @@ export default async function Maths({ searchParams }: { searchParams: Promise<{ 
   const isInfantsNumberExploration = (activity: NonNullable<typeof activities>[number]) => (
     isInfantsGrade && topicSlugs.get(activity.topic_id) === 'infants-number-exploration'
   )
+  const isClassMathsPractice = (activity: NonNullable<typeof activities>[number]) => (
+    isClassGrade && topicSlugs.get(activity.topic_id) === 'class-maths-practice'
+  )
   const visibleActivities = activities?.filter((activity) => (
     topicSlugs.get(activity.topic_id) === category?.slug
     || isJuniorGarden(activity)
     || isSeniorInfantsPractice(activity)
     || isInfantsNumberExploration(activity)
+    || isClassMathsPractice(activity)
   ))
   return (
     <main className="min-h-screen bg-[#f4f7f1] text-[#21372e]">
@@ -81,7 +117,7 @@ export default async function Maths({ searchParams }: { searchParams: Promise<{ 
         <div className="mt-8 max-w-2xl">
           <p className="text-xs font-bold uppercase tracking-[0.15em] text-[#bd6849]">Maths activities</p>
           <h1 className="mt-2 font-serif text-4xl font-bold text-[#21372e] sm:text-5xl">{category ? category.name : 'Maths World'}</h1>
-          <p className="mt-3 leading-7 text-[#607168]">{selectedChild && category ? `Start a ${category.name.toLowerCase()} activity for ${selectedChild.display_name}.` : category ? `Choose a player to start ${category.name.toLowerCase()}.` : 'Choose counting, addition, or subtraction to get started.'}</p>
+          <p className="mt-3 leading-7 text-[#607168]">{selectedChild && category ? `Start a ${category.name.toLowerCase()} activity for ${selectedChild.display_name}.` : category ? `Choose a player to start ${category.name.toLowerCase()}.` : isClassGrade ? `Choose a maths skill for ${selectedChild?.grade}. Questions are tailored to their class level.` : 'Choose a maths activity to get started.'}</p>
         </div>
 
         {!category && !quickStartChild ? (
@@ -138,6 +174,15 @@ export default async function Maths({ searchParams }: { searchParams: Promise<{ 
                 </li>
               ))}
             </ul>
+            {quickStartChild && classNumber >= 4 && (
+              <Link href={`/learn/maths/formulas?child=${quickStartChild.id}`} className="mt-5 flex min-h-24 items-center justify-between gap-5 rounded-2xl border border-[#cfd9cf] bg-[#fffefa] px-5 py-4 transition hover:border-[#9eb2a2] hover:bg-white focus:outline-none focus-visible:ring-4 focus-visible:ring-[#527c63]/20">
+                <span>
+                  <span className="block font-serif text-2xl font-bold text-[#263d32]">Formulas</span>
+                  <span className="mt-1 block text-sm leading-6 text-[#607168]">A quick reference for area and perimeter.</span>
+                </span>
+                <span aria-hidden="true" className="text-xl font-bold text-[#426b56]">→</span>
+              </Link>
+            )}
           </section>
         ) : !selectedChild ? (
           children?.length ? (
@@ -177,7 +222,7 @@ export default async function Maths({ searchParams }: { searchParams: Promise<{ 
                   <span aria-hidden="true" className="grid size-12 place-items-center rounded-xl bg-[#e6eee5] font-serif text-xl font-bold text-[#426b56]">{category.symbol}</span>
                   <span>
                     <span className="block font-semibold text-[#263d32]">{isJuniorGarden(visibleActivities[0]) ? 'Number Garden' : isSeniorInfantsPractice(visibleActivities[0]) ? 'Number Practice: Senior Infants' : isInfantsNumberExploration(visibleActivities[0]) ? 'Number and Shape Explorer' : `Start ${category.name}`}</span>
-                    <span className="mt-1 block text-sm text-[#607168]">{isJuniorGarden(visibleActivities[0]) || isInfantsNumberExploration(visibleActivities[0]) ? 'A fresh set of 10 questions' : isSeniorInfantsPractice(visibleActivities[0]) ? 'Numbers 11 to 99 with 1 to 9' : 'Your activity will begin now.'}</span>
+                    <span className="mt-1 block text-sm text-[#607168]">{isJuniorGarden(visibleActivities[0]) || isInfantsNumberExploration(visibleActivities[0]) ? 'A fresh set of 10 questions' : isSeniorInfantsPractice(visibleActivities[0]) ? 'Numbers 11 to 99 with 1 to 9' : isClassMathsPractice(visibleActivities[0]) ? `10 questions for ${selectedChild.grade}` : 'Your activity will begin now.'}</span>
                   </span>
                 </span>
                 <span aria-hidden="true" className="text-xl font-bold text-[#426b56]">→</span>

@@ -2,8 +2,11 @@ import { notFound } from 'next/navigation'
 import { requireUser } from '@/lib/auth'
 import ResultsExperience, { type ReviewQuestion } from '@/components/quiz/ResultsExperience'
 
-export default async function Results({ params }: { params: Promise<{ attemptId: string }> }) {
-  const { attemptId } = await params
+export default async function Results({ params, searchParams }: {
+  params: Promise<{ attemptId: string }>
+  searchParams: Promise<{ email?: string }>
+}) {
+  const [{ attemptId }, { email }] = await Promise.all([params, searchParams])
   const { supabase } = await requireUser()
   const { data: a } = await supabase
     .from('quiz_attempts').select('child_id, activity_id, score, question_ids, started_at, completed_at').eq('id', attemptId).single()
@@ -29,6 +32,7 @@ export default async function Results({ params }: { params: Promise<{ attemptId:
       total={a.question_ids.length}
       timeTaken={timeTaken}
       questionResults={(review ?? []) as ReviewQuestion[]}
+      parentEmailStatus={email}
     />
   )
 }
